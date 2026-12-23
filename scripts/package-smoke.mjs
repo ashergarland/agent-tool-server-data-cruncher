@@ -196,10 +196,8 @@ const main = async () => {
         2,
       )}\n`,
     );
-    runNpm(
-      ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false', tarball],
-      { cwd: consumer },
-    );
+    runNpm(['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball], { cwd: consumer });
+    runNpm(['audit', '--omit=dev', '--audit-level=high'], { cwd: consumer });
 
     const installed = join(consumer, 'node_modules', ...packageName.split('/'));
     const installedManifest = JSON.parse(await readFile(join(installed, 'package.json'), 'utf8'));
@@ -233,6 +231,11 @@ const main = async () => {
       join(consumer, 'runtime.log'),
       'starting\nlistener 0.0.0.0:3000\nreadiness probe 8080 refused\n',
     );
+    await writeFile(join(consumer, 'invalid.json'), '{"broken":');
+    await writeFile(
+      join(consumer, 'many.json'),
+      JSON.stringify(Array.from({ length: 1000 }, (_, index) => ({ index, state: 'ready' }))),
+    );
     const outsideModules = join(temporaryRoot, 'outside-modules');
     await mkdir(outsideModules);
     await Promise.all([
@@ -254,7 +257,7 @@ const main = async () => {
       assert(((await stat(installedBin)).mode & 0o111) !== 0, 'Installed bin is not executable');
     }
 
-    client = new McpClient(installedEntry, consumer);
+    client = new McpClient(process.platform === 'win32' ? installedEntry : installedBin, consumer);
     const initialized = await client.initialize();
     assert(initialized.result?.serverInfo, 'Packed entrypoint returned no MCP server identity');
     assert(
@@ -298,6 +301,60 @@ const main = async () => {
       searchBody.includes('3000') && searchBody.includes('8080'),
       'Packed ripgrep did not preserve listener and readiness facts',
     );
+
+    const aggregateParams = {
+      name: 'query_json_jq',
+      arguments: {
+        source: { kind: 'local_path', path: 'records.json' },
+        filter: '[.items[] | .state] | sort | group_by(.) | map({state: .[0], count: length})',
+      },
+    };
+    const aggregate = await client.request('tools/call', aggregateParams);
+    const repeated = await client.request('tools/call', aggregateParams);
+    assert(
+      aggregate.result?.structuredContent?.output ===
+        '[{"state":"failed","count":1},{"state":"ready","count":1}]' &&
+        repeated.result?.structuredContent?.output === aggregate.result.structuredContent.output,
+      'Packed jq aggregate is incorrect or nondeterministic',
+    );
+    const bounded = await client.request('tools/call', {
+      name: 'query_json_jq',
+      arguments: {
+        source: { kind: 'local_path', path: 'many.json' },
+        filter: '.[]',
+        maxOutputBytes: 1024,
+      },
+    });
+    const boundedBody = bounded.result?.structuredContent;
+    assert(
+      boundedBody?.truncated === true && boundedBody.returnedBytes <= 1024,
+      'Packed jq did not enforce the output budget',
+    );
+    for (const line of boundedBody.output.split('\n')) JSON.parse(line);
+    const limitedSearch = await client.request('tools/call', {
+      name: 'ripgrep_search',
+      arguments: {
+        source: { kind: 'local_path', path: 'runtime.log' },
+        pattern: 'listener|readiness',
+        maxResults: 1,
+      },
+    });
+    assert(
+      limitedSearch.result?.structuredContent?.truncated === true &&
+        limitedSearch.result.structuredContent.matchCount === 1,
+      'Packed ripgrep did not enforce the result limit',
+    );
+    for (const path of ['invalid.json', '../outside-modules/secret.json']) {
+      const rejected = await client.request('tools/call', {
+        name: 'query_json_jq',
+        arguments: { source: { kind: 'local_path', path }, filter: '.' },
+      });
+      assert(
+        rejected.result?.isError === true &&
+          !JSON.stringify(rejected).includes('PACKED_EXTERNAL_JSON_SECRET'),
+        `Packed jq accepted malformed or out-of-root input: ${path}`,
+      );
+    }
 
     const environment = await client.request('tools/call', {
       name: 'query_json_jq',

@@ -2,7 +2,7 @@
 
 The canonical public declaration is
 [`../capability-profiles.json`](../capability-profiles.json). It uses Agent Tool Platform
-deployment contract v1 at revision `98ec8162fb11d5c04aee9e6f7b3625a472a0180d`.
+deployment contract v1 at revision `4b1e9353d8c39748cc192d69e4d9c8cc319b0c03`.
 
 ## Local filesystem profile
 
@@ -39,4 +39,4 @@ operator-specific desired state belong in private operator Git. Secret values an
 deployment evidence belong in their provider systems.
 
 The full contract is maintained in
-[Agent Tool Platform](https://github.com/ashergarland/agent-tool-platform/blob/98ec8162fb11d5c04aee9e6f7b3625a472a0180d/docs/deployment-contracts.md).
+[Agent Tool Platform](https://github.com/ashergarland/agent-tool-platform/blob/4b1e9353d8c39748cc192d69e4d9c8cc319b0c03/docs/deployment-contracts.md).

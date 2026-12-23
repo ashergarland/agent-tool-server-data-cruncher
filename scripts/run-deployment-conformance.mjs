@@ -6,6 +6,4 @@ const declaration = JSON.parse(
 );
 const result = runDeploymentContractConformance({ declaration });
 
-process.stdout.write(
-  `Deployment contract conformance passed (${result.checks.length} checks).\n`,
-);
+process.stdout.write(`Deployment contract conformance passed (${result.checks.length} checks).\n`);
