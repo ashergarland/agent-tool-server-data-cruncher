@@ -1,7 +1,7 @@
 # Agent Tool Server Data Cruncher
 
 A thin, local-first context-reduction capability built on
-[`@agent-tool-platform/runtime`](https://github.com/ashergarland/agent-tool-platform/tree/98ec8162fb11d5c04aee9e6f7b3625a472a0180d/packages/runtime).
+[`@agent-tool-platform/runtime`](https://github.com/ashergarland/agent-tool-platform/tree/4b1e9353d8c39748cc192d69e4d9c8cc319b0c03/packages/runtime).
 It streams one large local JSON, JSONL, log, or text file through `jq` or ripgrep and returns only a
 bounded result, keeping source data out of model context.
 
@@ -194,37 +194,36 @@ npm run test:coverage
 npm run build
 npm run openapi:emit
 npm run metadata:validate
+npm run deployment:validate
+npm run deployment:conformance
 npm run package:smoke
+npm run artifact:conformance
 npm audit --omit=dev --audit-level=high
-```
-
-Profile validation intentionally uses the exact reviewed Platform source rather than copying its
-contract:
-
-```bash
-git clone https://github.com/ashergarland/agent-tool-platform.git ../agent-tool-platform
-git -C ../agent-tool-platform checkout --detach 98ec8162fb11d5c04aee9e6f7b3625a472a0180d
-npm --prefix ../agent-tool-platform ci
-npm --prefix ../agent-tool-platform run build
-
-AGENT_TOOL_PLATFORM_CHECKOUT=../agent-tool-platform npm run deployment:validate
-AGENT_TOOL_PLATFORM_CHECKOUT=../agent-tool-platform npm run deployment:conformance
+npm audit --audit-level=critical
 ```
 
 `npm run package:smoke` packs the real package, installs it into a temporary external consumer,
 imports the public API, launches the installed stdio entrypoint, invokes both tools, and proves the
-packed jq child cannot see a parent sentinel secret.
+packed jq child cannot see a parent sentinel secret. `npm run artifact:conformance` verifies the
+packed archive against Platform local artifact contract v1, including script suppression and tamper
+rejection. It requires direct trusted TLS access to the npm registry from the isolated installer.
 
 ## CI and release
 
 CI, security, and release are immutable callers of Agent Tool Platform commit
-`98ec8162fb11d5c04aee9e6f7b3625a472a0180d`. CI requires packed-package smoke and then validates the
-deployment contract against that exact Platform checkout. Security grants the reusable CodeQL job
+`4b1e9353d8c39748cc192d69e4d9c8cc319b0c03`. CI requires packed-package smoke and validates the
+deployment contract with the published Platform packages. Security grants the reusable CodeQL job
 only its required `security-events: write` and `packages: read` permissions.
 
 Normal publication accepts pushed stable `vX.Y.Z` tags and npm Trusted Publishing. Manual dispatch
 is limited to an exact-version dry run or explicit GitHub Release recovery; it cannot perform an
 ordinary publication. This repository contains no deployment implementation.
+
+After publication, a registry entry must use the published package version, tarball URL, npm
+`dist.integrity`, provenance and published `gitHead`; never use a rehearsal digest. The local
+artifact is `agent-tool-server-data-cruncher`, bin `agent-tool-data-cruncher` at `dist/stdio.js`,
+with lifecycle scripts forbidden. Configure `DATA_ROOT` and install jq 1.7+ and ripgrep 14+ on
+the invoking host. Re-audit the installed production dependencies before registry handoff.
 
 ## Migration
 
