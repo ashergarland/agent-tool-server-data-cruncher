@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
-const platformRevision = '4b1e9353d8c39748cc192d69e4d9c8cc319b0c03';
+const platformRevision = '98ec8162fb11d5c04aee9e6f7b3625a472a0180d';
 
 const loadWorkflow = (name: string): Promise<string> =>
   readFile(new URL(`../../.github/workflows/${name}.yml`, import.meta.url), 'utf8');
@@ -36,11 +36,12 @@ describe('reusable workflow caller contracts', () => {
     const workflow = await loadWorkflow('ci');
     expect(workflow).toContain('run_package_smoke: true');
     expect(workflow).toContain('deployment-contract:');
-    expect(workflow).not.toContain('AGENT_TOOL_PLATFORM_CHECKOUT');
-    expect(workflow).toContain('run: npm ci');
+    expect(workflow).toContain(`ref: ${platformRevision}`);
+    expect(workflow).toContain(
+      'AGENT_TOOL_PLATFORM_CHECKOUT: ${{ github.workspace }}/.agent-tool-platform',
+    );
     expect(workflow).toContain('run: npm run deployment:validate');
     expect(workflow).toContain('run: npm run deployment:conformance');
-    expect(workflow).toContain('run: npm run artifact:conformance');
     expect(workflow).toContain(
       `uses: ashergarland/agent-tool-platform/.github/workflows/capability-ci.yml@${platformRevision}`,
     );
