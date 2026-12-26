@@ -9,6 +9,9 @@ Data Cruncher deliberately remains narrow. It is not a generic analytics framewo
 arbitrary command tool, dataframe engine, plotting, general ETL, cross-file join, or semantic log
 analyzer.
 
+See the advisory [bounded processing specification](docs/capability-specification.md) for rule
+coverage, examples, evidence and open decisions.
+
 The checked-in package version is always `0.0.0-development`. A pushed stable `vX.Y.Z` tag is the
 authoritative release version; the shared release workflow stamps package and server metadata only
 on its runner.
@@ -224,6 +227,13 @@ After publication, a registry entry must use the published package version, tarb
 artifact is `agent-tool-server-data-cruncher`, bin `agent-tool-data-cruncher` at `dist/stdio.js`,
 with lifecycle scripts forbidden. Configure `DATA_ROOT` and install jq 1.7+ and ripgrep 14+ on
 the invoking host. Re-audit the installed production dependencies before registry handoff.
+
+The locally validated [`examples/central-registry-entry.json`](examples/central-registry-entry.json)
+is example metadata for `npm run metadata:validate`, not a direct submission to the separate
+[source catalog](https://github.com/ashergarland/agent-tool-server-registry/blob/6fa7d51c1b4186688255905ac7ad3f08c0f377fa/CONTRIBUTING.md)
+or a Platform Capability Registry entry. The source catalog has its own handwritten `catalog.json`
+and offline `npm run verify`; it requires neither per-server entry directories nor catalog
+generation. Follow the relevant registry owner's contract for any handoff.
 
 ## Migration
 
